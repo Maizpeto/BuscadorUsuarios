@@ -5,8 +5,7 @@ import 'react-toastify/dist/ReactToastify.css'
 import { CircularProgress } from '@mui/material'
 import ReactModal from 'react-modal'
 import { motion } from 'framer-motion'
-// Si tus archivos están en src/components mantén estas rutas;
-// de lo contrario usa './SearchInput' y './UserCard'
+// Ajusta las rutas según tu estructura
 import SearchInput from './components/SearchInput'
 import UserCard from './components/UserCard'
 
@@ -21,6 +20,10 @@ export default function App() {
   const [usuarioSeleccionado, setUsuarioSeleccionado] = useState(null)
   const [modalAbierto, setModalAbierto] = useState(false)
 
+  // Estados para paginación
+  const [paginaActual, setPaginaActual] = useState(1)
+  const usuariosPorPagina = 9
+
   const obtenerUsuarios = useCallback(async () => {
     setLoading(true)
     setError(null)
@@ -28,7 +31,6 @@ export default function App() {
       const { data } = await axios.get(`${API_URL}/usuarios`)
       setUsuarios(data)
       setFiltrados(data)
-      console.log(data)
     } catch (err) {
       console.error(err)
       setError('Error al cargar usuarios')
@@ -64,6 +66,11 @@ export default function App() {
     [usuarios]
   )
 
+  // Resetear página actual al cambiar los filtrados
+  useEffect(() => {
+    setPaginaActual(1)
+  }, [filtrados])
+
   const abrirModal = (usuario) => {
     setUsuarioSeleccionado(usuario)
     setModalAbierto(true)
@@ -73,6 +80,13 @@ export default function App() {
     setModalAbierto(false)
     setUsuarioSeleccionado(null)
   }
+
+  // Calcular paginación
+  const totalPaginas = Math.ceil(filtrados.length / usuariosPorPagina)
+  const usuariosPaginados = filtrados.slice(
+    (paginaActual - 1) * usuariosPorPagina,
+    paginaActual * usuariosPorPagina
+  )
 
   return (
     <div className="min-h-screen bg-gray-100 p-4">
@@ -109,14 +123,36 @@ export default function App() {
 
       {!buscando && (
         <div
-          className="grid grid-cols-1 sm:grid-cols-2  md:grid-cols-3 gap-4 mt-6"
+          className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6"
           role="grid"
         >
-          {filtrados.map((usuario) => (
+          {usuariosPaginados.map((usuario) => (
             <div onClick={() => abrirModal(usuario)} key={usuario.id}>
               <UserCard usuario={usuario} />
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Paginación */}
+      {totalPaginas > 1 && (
+        <div className="flex justify-center mt-6 space-x-2">
+          {[...Array(totalPaginas)].map((_, i) => {
+            const numeroPagina = i + 1
+            return (
+              <button
+                key={numeroPagina}
+                onClick={() => setPaginaActual(numeroPagina)}
+                className={`px-3 py-1 rounded ${
+                  paginaActual === numeroPagina
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                }`}
+              >
+                {numeroPagina}
+              </button>
+            )
+          })}
         </div>
       )}
 
@@ -132,9 +168,10 @@ export default function App() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.5 }}>
+            transition={{ duration: 0.5 }}
+          >
             <img
-            className='w-32 h-32 rounded-full mx-auto mb-4'
+              className="w-32 h-32 rounded-full mx-auto mb-4"
               src={usuarioSeleccionado.foto}
               alt={usuarioSeleccionado.nombre}
             />
@@ -148,8 +185,7 @@ export default function App() {
               <strong>Perfil:</strong> {usuarioSeleccionado.perfil}
             </p>
             <p className="mb-2">
-              <strong>Intereses:</strong>
-              {usuarioSeleccionado.intereses}
+              <strong>Intereses:</strong> {usuarioSeleccionado.intereses}
             </p>
             <p className="mb-2">
               <strong>Correo:</strong> {usuarioSeleccionado.correo}
